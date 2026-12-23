@@ -163,6 +163,7 @@ h1 img{ height:32px; width:auto; display:block; }
           <span id="progressCount">0 of 0</span>
         </div>
         <div class="controls nonprint">
+          <select id="setFilter" aria-label="Choose set"><option value="mishprints-based">Based Set</option><option value="mishprints-iykyk">IYKYK Set 2</option></select>
           <input id="search" type="search" placeholder="Search cards" aria-label="Search cards" />
           <select id="rarityFilter" aria-label="Filter by rarity">
             <option value="">All rarities</option>
@@ -172,6 +173,7 @@ h1 img{ height:32px; width:auto; display:block; }
             <option value="HR">Hype Rare</option>
             <option value="SR">Secret Rare</option>
             <option value="MP">Mishprint Variant</option>
+            <option value="P">Promo</option>
           </select>
           <select id="ownedFilter" aria-label="Filter by ownership">
             <option value="">All</option>
@@ -205,13 +207,18 @@ h1 img{ height:32px; width:auto; display:block; }
 <script>
 // ======== CONFIG ========
 // Update these for each set release. Bump SET_VERSION to force a fresh checklist when the set changes.
-const SET_ID = "mishprints-based";          // machine id for the set
-const SET_TITLE = "Mishprints — Based Set";  // user visible name
-const SET_VERSION = 1;                        // increment if card list changes
+const SETS = {
+  "mishprints-based": { title: "Mishprints — Based Set", version: 1 },
+  "mishprints-iykyk": { title: "Mishprints — IYKYK Set 2", version: 1 }
+};
+let SET_ID = localStorage.getItem("mishprints:active-set") || "mishprints-based";
+if(!SETS[SET_ID]) SET_ID = "mishprints-based";
+let SET_TITLE = SETS[SET_ID].title;
+let SET_VERSION = SETS[SET_ID].version;
 
 // Minimal sample data. Replace with your real list. Image URLs can be absolute or relative.
 // Fields: id, name, rarity [C,U,R,HR,SR,MP], img
-const CARDS = [
+const CARDS_BASED = [
   { id: "01", name: "Balbuzor", rarity: "C", img: "img/01-Balbuzor.jpg" },
   { id: "01A", name: "Balbuzor", rarity: "MP", img: "img/01A-Balbuzor.png" },
   { id: "02", name: "Allen Iverson", rarity: "U", img: "img/02-Allen-Iverson.jpg" },
@@ -295,9 +302,106 @@ const CARDS = [
   { id: "0202", name: "Oh-No", rarity: "P", img: "img/0202-Oh-No.jpg" }
 ];
 
+const CARDS_IYKYK = [
+  { id: "01", name: "Bill Psy The Duck Guy", rarity: "C", img: "img/set2-01-Bill-Psy-The-Duck-Guy.jpg" },
+  { id: "02", name: "Bluey", rarity: "HR", img: "img/set2-02-Bluey.jpg" },
+  { id: "03", name: "Mark Cuban", rarity: "U", img: "img/set2-03-Mark-Cuban.jpg" },
+  { id: "04", name: "Burnie Sanders", rarity: "C", img: "img/set2-04-Burnie-Sanders.jpg" },
+  { id: "05", name: "Stevie", rarity: "C", img: "img/set2-05-Stevie.jpg" },
+  { id: "06", name: "Vape Stevie", rarity: "R", img: "img/set2-06-Vape-Stevie.jpg" },
+  { id: "07", name: "California King", rarity: "R", img: "img/set2-07-California-King.jpg" },
+  { id: "08", name: "Lil’ Pip", rarity: "C", img: "img/set2-08-Lil-Pip.jpg" },
+  { id: "09", name: "Celery", rarity: "U", img: "img/set2-09-Celery.jpg" },
+  { id: "10", name: "Dark Guy", rarity: "HR", img: "img/set2-10-Dark-Guy.jpg" },
+  { id: "10A", name: "Dark Guy", rarity: "MP", img: "img/set2-10A-Dark-Guy.jpg" },
+  { id: "11", name: "Singing Meatball", rarity: "C", img: "img/set2-11-Singing-Meatball.jpg" },
+  { id: "12", name: "Barack Obama", rarity: "C", img: "img/set2-12-Barack-Obama.jpg" },
+  { id: "13", name: "Roseph", rarity: "U", img: "img/set2-13-Roseph.jpg" },
+  { id: "14", name: "Green Bean", rarity: "HR", img: "img/set2-14-Green-Bean.jpg" },
+  { id: "15", name: "Jamantha & Jobert", rarity: "HR", img: "img/set2-15-Jamantha-Jobert.jpg" },
+  { id: "16", name: "Absolute Cinema", rarity: "R", img: "img/set2-16-Absolute-Cinema.jpg" },
+  { id: "17", name: "Sia Later", rarity: "U", img: "img/set2-17-Sia-Later.jpg" },
+  { id: "18", name: "Small Lettuce", rarity: "C", img: "img/set2-18-Small-Lettuce.jpg" },
+  { id: "19", name: "Ctrl+C", rarity: "C", img: "img/set2-19-Ctrl-C.jpg" },
+  { id: "20", name: "Tokyo Drif", rarity: "C", img: "img/set2-20-Tokyo-Drif.jpg" },
+  { id: "21", name: "Dark Boy", rarity: "C", img: "img/set2-21-Dark-Boy.jpg" },
+  { id: "22", name: "Garbanzo Ben", rarity: "R", img: "img/set2-22-Garbanzo-Ben.jpg" },
+  { id: "22A", name: "Garbanzo Ben", rarity: "MP", img: "img/set2-22A-Garbanzo-Ben.jpg" },
+  { id: "23", name: "ESPN Stevie", rarity: "U", img: "img/set2-23-ESPN-Stevie.jpg" },
+  { id: "24", name: "Spicy Stevie", rarity: "U", img: "img/set2-24-Spicy-Stevie.jpg" },
+  { id: "25", name: "Freezie Stevie", rarity: "U", img: "img/set2-25-Freezie-Stevie.jpg" },
+  { id: "26", name: "Static Stevie", rarity: "U", img: "img/set2-26-Static-Stevie.jpg" },
+  { id: "27", name: "Salad Stevie", rarity: "U", img: "img/set2-27-Salad-Stevie.jpg" },
+  { id: "28", name: "Emo Stevie", rarity: "HR", img: "img/set2-28-Emo-Stevie.jpg" },
+  { id: "28A", name: "UMMMMMM", rarity: "MP", img: "img/set2-28A-UMMMMMM.jpg" },
+  { id: "29", name: "Uwu Stevie", rarity: "R", img: "img/set2-29-Uwu-Stevie.jpg" },
+  { id: "30", name: "Goggle Boy", rarity: "U", img: "img/set2-30-Goggle-Boy.jpg" },
+  { id: "31", name: "Salami", rarity: "R", img: "img/set2-31-Salami.jpg" },
+  { id: "32", name: "Garden Lawyer", rarity: "R", img: "img/set2-32-Garden-Lawyer.jpg" },
+  { id: "33", name: "Gregory", rarity: "R", img: "img/set2-33-Gregory.jpg" },
+  { id: "34", name: "Groupon", rarity: "HR", img: "img/set2-34-Groupon.jpg" },
+  { id: "35", name: "Kroger", rarity: "HR", img: "img/set2-35-Kroger.jpg" },
+  { id: "36", name: "Wish.com", rarity: "R", img: "img/set2-36-Wish-com.jpg" },
+  { id: "37", name: "Cruise Control", rarity: "C", img: "img/set2-37-Cruise-Control.jpg" },
+  { id: "38", name: "Latte Yes", rarity: "R", img: "img/set2-38-Latte-Yes.jpg" },
+  { id: "38A", name: "Half & Half", rarity: "MP", img: "img/set2-38A-Half-Half.jpg" },
+  { id: "39", name: "Lactose Intolerant", rarity: "R", img: "img/set2-39-Lactose-Intolerant.jpg" },
+  { id: "40", name: "Wet Willy", rarity: "C", img: "img/set2-40-Wet-Willy.jpg" },
+  { id: "41", name: "Sheeple", rarity: "C", img: "img/set2-41-Sheeple.jpg" },
+  { id: "42", name: "Glow Up Girl", rarity: "U", img: "img/set2-42-Glow-Up-Girl.jpg" },
+  { id: "43", name: "Evil Hahchu", rarity: "R", img: "img/set2-43-Evil-Hahchu.jpg" },
+  { id: "44", name: "Bike Girl", rarity: "U", img: "img/set2-44-Bike-Girl.jpg" },
+  { id: "44A", name: "Bike Girl", rarity: "MP", img: "img/set2-44A-Bike-Girl.jpg" },
+  { id: "45", name: "Eggnog", rarity: "C", img: "img/set2-45-Eggnog.jpg" },
+  { id: "46", name: "Ice Cube", rarity: "C", img: "img/set2-46-Ice-Cube.jpg" },
+  { id: "47", name: "Dwayne", rarity: "C", img: "img/set2-47-Dwayne.jpg" },
+  { id: "48", name: "Steely Dan", rarity: "C", img: "img/set2-48-Steely-Dan.jpg" },
+  { id: "49", name: "Giggitygas", rarity: "R", img: "img/set2-49-Giggitygas.jpg" },
+  { id: "50", name: "Snot", rarity: "C", img: "img/set2-50-Snot.jpg" },
+  { id: "51", name: "Edward Scissorfingers", rarity: "U", img: "img/set2-51-Edward-Scissorfingers.jpg" },
+  { id: "52", name: "DMV", rarity: "C", img: "img/set2-52-DMV.jpg" },
+  { id: "53", name: "Toto", rarity: "C", img: "img/set2-53-Toto.jpg" },
+  { id: "54", name: "Grandpa Burnie", rarity: "U", img: "img/set2-54-Grandpa-Burnie.jpg" },
+  { id: "54A", name: "Grandpa Burnie", rarity: "MP", img: "img/set2-54A-Grandpa-Burnie.jpg" },
+  { id: "55", name: "Moth-er", rarity: "U", img: "img/set2-55-Moth-er.jpg" },
+  { id: "56", name: "M", rarity: "U", img: "img/set2-56-M.jpg" },
+  { id: "57", name: "Wetney Houston", rarity: "U", img: "img/set2-57-Wetney-Houston.jpg" },
+  { id: "58", name: "Furry Potter", rarity: "U", img: "img/set2-58-Furry-Potter.jpg" },
+  { id: "59", name: "Bonk Girl", rarity: "R", img: "img/set2-59-Bonk-Girl.jpg" },
+  { id: "60", name: "Sir Render", rarity: "R", img: "img/set2-60-Sir-Render.jpg" },
+  { id: "60A", name: "Swords of Rendering Light", rarity: "MP", img: "img/set2-60A-Swords-of-Rendering-Light.jpg" },
+  { id: "61", name: "Whopper Jr", rarity: "C", img: "img/set2-61-Whopper-Jr.jpg" },
+  { id: "62", name: "Mega Charl Why", rarity: "HR", img: "img/set2-62-Mega-Charl-Why.jpg" },
+  { id: "63", name: "Hey Foo", rarity: "R", img: "img/set2-63-Hey-Foo.jpg" },
+  { id: "64", name: "Meta Ick", rarity: "HR", img: "img/set2-64-Meta-Ick.jpg" },
+  { id: "65", name: "Timeothy", rarity: "HR", img: "img/set2-65-Timeothy.jpg" },
+  { id: "66", name: "Gene", rarity: "HR", img: "img/set2-66-Gene.jpg" },
+  { id: "67", name: "Luxury Ray", rarity: "C", img: "img/set2-67-Luxury-Ray.jpg" },
+  { id: "68", name: "Nike Airs", rarity: "C", img: "img/set2-68-Nike-Airs.jpg" },
+  { id: "69", name: "Dj’s LaRrY", rarity: "C", img: "img/set2-69-Dj-s-LaRrY.jpg" },
+  { id: "70", name: "Skary Movie", rarity: "R", img: "img/set2-70-Skary-Movie.jpg" },
+  { id: "71", name: "Dam Son", rarity: "C", img: "img/set2-71-Dam-Son.jpg" },
+  { id: "72", name: "Middle-Aged Burnie", rarity: "C", img: "img/set2-72-Middle-Aged-Burnie.jpg" },
+  { id: "73", name: "GangGang", rarity: "HR", img: "img/set2-73-GangGang.jpg" },
+  { id: "74", name: "Gatorade", rarity: "C", img: "img/set2-74-Gatorade.jpg" },
+  { id: "75", name: "Doom Scroll", rarity: "C", img: "img/set2-75-Doom-Scroll.jpg" },
+  { id: "76", name: "Brita", rarity: "HR", img: "img/set2-76-Brita.jpg" },
+  { id: "77", name: "Shellebrities", rarity: "C", img: "img/set2-77-Shellebrities.jpg" },
+  { id: "78", name: "Trash Talk", rarity: "C", img: "img/set2-78-Trash-Talk.jpg" },
+  { id: "79", name: "Discord Mod", rarity: "HR", img: "img/set2-79-Discord-Mod.jpg" },
+  { id: "80", name: "Alpha Horse", rarity: "HR", img: "img/set2-80-Alpha-Horse.jpg" },
+  { id: "80A", name: "Alpha Horse", rarity: "MP", img: "img/set2-80A-Alpha-Horse.jpg" },
+  { id: "81", name: "The Designer", rarity: "SR", img: "img/set2-81-The-Designer.jpg" },
+  { id: "82", name: "The Blue One", rarity: "SR", img: "img/set2-82-The-Blue-One.jpg" },
+  { id: "P-01", name: "Stevie-verse", rarity: "P", img: "img/set2-P-01-Stevie-verse.jpg" },
+  { id: "P-02", name: "Luigia", rarity: "P", img: "img/set2-P-02-Luigia.jpg" },
+  { id: "P-03", name: "Missprint", rarity: "P", img: "img/set2-P-03-Missprint.jpg" }
+];
+
+let CARDS = SET_ID === "mishprints-iykyk" ? CARDS_IYKYK : CARDS_BASED;
 
 // ======== STATE ========
-const STORAGE_KEY = `mishprints:${SET_ID}:v${SET_VERSION}`;
+let STORAGE_KEY = `mishprints:${SET_ID}:v${SET_VERSION}`;
 let owned = new Set(JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]"));
 
 // ======== DOM ========
@@ -313,6 +417,20 @@ const quickFilters = document.getElementById("quickFilters");
 
 // ======== INIT ========
 function init(){
+  const sf = document.getElementById("setFilter");
+  sf.value = SET_ID;
+  sf.addEventListener("change", ()=>{
+    SET_ID = sf.value;
+    SET_TITLE = SETS[SET_ID].title;
+    SET_VERSION = SETS[SET_ID].version;
+    CARDS = SET_ID === "mishprints-iykyk" ? CARDS_IYKYK : CARDS_BASED;
+    STORAGE_KEY = `mishprints:${SET_ID}:v${SET_VERSION}`;
+    owned = new Set(JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]"));
+    localStorage.setItem("mishprints:active-set", SET_ID);
+    document.title = `${SET_TITLE} — Checklist`;
+    setName.textContent = SET_TITLE;
+    render();
+  });
   document.title = `${SET_TITLE} — Checklist`;
   setName.textContent = SET_TITLE;
   buildQuickFilters();
@@ -328,6 +446,7 @@ function buildQuickFilters(){
     ["Hype Rare", "HR"],
     ["Secret Rare", "SR"],
     ["Mishprint", "MP"],
+    ["Promo", "P"],
   ];
   rarities.forEach(([label,val], i)=>{
     const c = document.createElement("button");
