@@ -211,8 +211,8 @@ const SETS = {
   "mishprints-based": { title: "Mishprints — Based Set", version: 1 },
   "mishprints-iykyk": { title: "Mishprints — IYKYK Set 2", version: 1 }
 };
-let SET_ID = localStorage.getItem("mishprints:active-set") || "mishprints-based";
-if(!SETS[SET_ID]) SET_ID = "mishprints-based";
+let SET_ID = localStorage.getItem("mishprints:active-set") || "mishprints-iykyk";
+if(!SETS[SET_ID]) SET_ID = "mishprints-iykyk";
 let SET_TITLE = SETS[SET_ID].title;
 let SET_VERSION = SETS[SET_ID].version;
 
